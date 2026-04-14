@@ -55,6 +55,7 @@ import lea.Node.*;
 
  /* Keywords */
 "algorithme"   				{ return mark(Terminal.ALGORITHME); }
+"enregistrement"      { return mark(Terminal.ENREGISTREMENT); }
 "variables"    				{ return mark(Terminal.VARIABLES); }
 "début"        				{ return mark(Terminal.DEBUT); }
 "fin"        				{ return mark(Terminal.FIN); }
@@ -85,6 +86,7 @@ import lea.Node.*;
 ":"         				{ return mark(Terminal.DEUX_PT); }
 ";"         				{ return mark(Terminal.PT_VIRG); }
 ","         				{ return mark(Terminal.VIRG); }
+"."                 { return mark(Terminal.POINT); }
 
 "+"         				{ return mark(Terminal.PLUS); }
 "-"         				{ return mark(Terminal.MOINS); }

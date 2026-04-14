@@ -36,7 +36,7 @@ public class LeaAsserts {
 			var parser = new Parser(lexer,reporter);
 			var analyser = new Analyser(reporter);
 			var typeChecker = new TypeChecker(reporter);
-			var interpreter = new Interpreter(reporter);
+			var interpreter = new Interpreter(reporter, program);
 			var program = parser.parseProgram();
 			analyser.analyse(program);
 			typeChecker.checkProgram(program);

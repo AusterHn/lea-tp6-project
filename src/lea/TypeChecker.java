@@ -51,6 +51,8 @@ public class TypeChecker {
 		case Index i		-> type(i);
 		case InitArray i	-> type(i);
 		case InitList i		-> type(i);
+		case InitRecord r   -> type(r);
+		case AccessField a  -> type(a);	
 		case ErrorNode e	-> error(e, "Parser error");
 		};
 	}
@@ -62,9 +64,40 @@ public class TypeChecker {
 		case Char c			-> Char;
 		case Str s			-> Str;
 		case Array s		-> s.type();
+		case RecordValue r  -> new TRecord(r.type(), new java.util.HashMap<>());
 		};
 	}
 
+	private Type type(InitRecord r) {
+		Type t = program.declared().get(r.name());
+		if(!(t instanceof TRecord record)) {
+			return error(r.name(), "Type enregistrement inconnu");
+		}
+		if(record.fields().size() != r.values().size()) {
+			return error(r.name(), "Nombre d'arguments incorrect");
+		}
+		var fieldTypes = record.fields().values().stream().toList();
+		for(int i = 0; i < r.values().size(); i++) {
+			checkCompatibility(r.values().get(i), fieldTypes.get(i));
+		}
+		return new TRef(r.name());  // ← retourner TRef au lieu de TRecord
+	}
+
+	private Type type(AccessField a) {
+		Type t = type(a.target());
+		// Résoudre TRef en TRecord
+		if(t instanceof TRef ref) {
+			t = program.declared().get(ref.name());
+		}
+		if(!(t instanceof TRecord record)) {
+			return error(a.target(), "Type (enregistrement)");
+		}
+		Type fieldType = record.fields().get(a.field());
+		if(fieldType == null) {
+			return error(a.field(), "Champ inexistant");
+		}
+		return fieldType;	
+	}
 
 	private Type type(InitArray array) {
 		checkCompatibility(array.length(), Int);

@@ -33,6 +33,8 @@ public sealed interface Node {
 	public record Length(Expression argument)								implements	Expression {}
 	public record InitArray(Expression length, Expression byDefault)		implements	Expression {}
 	public record InitList(List<Expression> values)							implements	Expression {}
+	public record InitRecord(Identifier name, List<Expression> values)		implements	Expression {}
+	public record AccessField(Expression target, Identifier field) 			implements Expression  {}
 
 	public sealed interface Value											extends		Expression {}
 	public record Bool(boolean value)										implements	Value {}
@@ -40,6 +42,7 @@ public sealed interface Node {
 	public record Char(char value)											implements	Value {}
 	public record Str(String value)											implements	Value {}
 	public record Array(TArray type, Value[] values)						implements	Value {}
+	public record RecordValue(Identifier type, Map<Identifier, Value> fields) implements Value {}
 
 	public sealed interface Type 											extends 	Node {}
 	public record TBool()													implements	Type {}
@@ -47,6 +50,8 @@ public sealed interface Node {
 	public record TChar()													implements	Type {}
 	public record TStr()													implements	Type {}
 	public record TArray(Type values)										implements	Type {}
+	public record TRecord(Identifier name, Map<Identifier, Type> fields) 	implements 	Type {}
+	public record TRef(Identifier name) 									implements 	Type {}
 
 	public record ErrorNode()												implements	Instruction, Expression{}
 

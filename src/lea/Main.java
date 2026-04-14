@@ -2,20 +2,37 @@ package lea;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+
+//import java_cup.Lexer;
+//import java_cup.Lexer;
 import lea.Node.*;
 import lea.Reporter.Phase;
 
 public class Main {
 
 	public static final String defaultProgram = """
-			algorithme
-			variables
+			enregistrement Point
+			début
 				x : entier;
 				y : entier;
+			fin
+			enregistrement Cercle
 			début
-				x <- 1;
-				y <- x + 1;
-				écrire("Résultat=", y * 3);
+				centre : Point;
+				rayon : entier;
+			fin
+			algorithme
+			variables
+				p : Point;
+				c : Cercle;
+				d : Point;
+			début
+				p <- Point(6, 8);
+				c <- Cercle(Point(3, 4), 5);
+				d <- Point(c.centre.x - p.x, c.centre.y - p.y);
+				si d.x * d.x + d.y * d.y = c.rayon * c.rayon alors
+					écrire(p, " est sur le cercle ", c);
+				fin si
 			fin
 			""";
 
@@ -73,7 +90,7 @@ public class Main {
 
 		// Exécution
 		if(hasErrors) return;
-		Interpreter interpreter = new Interpreter(reporter);
+		Interpreter interpreter = new Interpreter(reporter, program);
 		interpreter.execute(program);
 		reporter.reportErrors(Phase.RUNTIME);
 	}

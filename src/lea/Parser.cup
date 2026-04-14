@@ -55,9 +55,10 @@ parser code {:
     
 :}
 
+terminal 					ENREGISTREMENT;
 terminal					ALGORITHME, VARIABLES, DEBUT, FIN;
 terminal					SI, ALORS, SINON, TANT, QUE, FAIRE, INTERROMPRE, POUR, DE, A, PAS;
-terminal					AFFECTATION, DEUX_PT, VIRG, PT_VIRG, PAR_G, PAR_D, CROCHET_G, CROCHET_D;
+terminal					AFFECTATION, DEUX_PT, VIRG, POINT, PT_VIRG, PAR_G, PAR_D, CROCHET_G, CROCHET_D;
 terminal					PLUS, MOINS, MULTIPLIE, ET, OU, EGAL, INFERIEUR;
 terminal					LONGUEUR, ECRIRE, TABLEAU;
 terminal		Value		LITERAL;
@@ -67,6 +68,9 @@ terminal		Type		TYPEBASE;
 non terminal	Program					algo;
 non terminal	Type					type;
 non terminal	Map<Identifier, Type>	declarations;
+non terminal    Map<Identifier, TRecord> enregistrements;
+non terminal    TRecord					enregistrement;
+non terminal 	Map<Identifier, Type>	champs;
 non terminal	Instruction				instruction, commande, si, tantque, pour;
 non terminal	Sequence				sequence;
 non terminal	Expression				expression, catch_expr, somme, produit, oppose, terme, disjunction, comparison, conjunction;
@@ -79,7 +83,32 @@ algo ::=
 	|	ALGORITHME 
 		VARIABLES declarations:d 	
 		DEBUT sequence:s FIN							{: RESULT = new Program(d, s); :}
+	|	enregistrements:es
+		ALGORITHME
+		VARIABLES declarations:d
+		DEBUT sequence:s FIN							{: d.putAll(es); RESULT = new Program(d, s); :}
+	|	enregistrements:es
+		ALGORITHME
+		DEBUT sequence:s FIN							{: RESULT = new Program(new HashMap<>(es), s); :}
 	|	error											{: RESULT = new Program(new HashMap<>(), error("Erreur dans le programme")); :}
+;
+
+enregistrements ::=
+		enregistrement:e                        		{: RESULT = new HashMap<>(); RESULT.put(e.name(), e); :}
+	|	enregistrements:es enregistrement:e				{: RESULT = es; RESULT.put(e.name(), e); :}
+;
+
+enregistrement ::=
+		ENREGISTREMENT:deb ID:nom
+		DEBUT champs:c FIN:fin								{: RESULT = mark(new TRecord(nom, c), deb, fin); :}
+	|	error FIN											{: error("Erreur dans l'enregistrement");
+															   RESULT = new TRecord(new Identifier(""), new HashMap<>()); :}
+;
+
+champs ::=
+		/* Empty */										{: RESULT = new HashMap<>(); :}
+	|	champs:c
+		ID:nom DEUX_PT type:t PT_VIRG					{: RESULT = c; RESULT.put(nom, t); :}
 ;
 
 declarations ::=
@@ -90,6 +119,7 @@ declarations ::=
 
 type ::=
 		TYPEBASE:t										{: RESULT = t; :}
+	|	ID:id											{: RESULT = mark(new TRef(id), id, id ); :}
 	|	TABLEAU:deb DE type:t							{: RESULT = mark(new TArray(t), deb, t); :}
 ;
 
@@ -118,7 +148,8 @@ commande ::=
 
 affect_gauche ::=
 		ID:id 											{: RESULT = id; :}
-	|	terme:t CROCHET_G expression:e CROCHET_D:fin	{: RESULT = mark(new Index(t,e), t, fin); :}
+	|	affect_gauche:t CROCHET_G expression:e CROCHET_D:fin	{: RESULT = mark(new Index(t,e), t, fin); :}
+	|	affect_gauche:t POINT ID:champ					{: RESULT = mark(new AccessField(t, champ), t, champ); :}
 ;
 
 si ::=
@@ -204,6 +235,8 @@ terme ::=
 	|	CROCHET_G:deb listeexpr:e CROCHET_D:fin			{: RESULT = mark(new InitList(e), deb, fin); :}
    	|	TABLEAU:deb PAR_G expression:l 
    		VIRG expression:d PAR_D:fin						{: RESULT = mark(new InitArray(l, d), deb, fin); :}
+	|	ID:nom PAR_G listeexpr:args PAR_D:fin			{: RESULT = mark(new InitRecord(nom, args), nom, fin); :}
+	|	terme:t POINT ID:champ							{: RESULT = mark(new AccessField(t, champ), t, champ); :}
 ;
 
 listeexpr ::=

@@ -45,6 +45,8 @@ public final class Analyser {
 		case InitList i			-> analyse(i.values(), context);
 
 		case Type t				-> context;
+		case InitRecord r   -> analyse(r.values(), context);
+		case AccessField a  -> analyse(a.target(), context);
 		case ErrorNode e		-> context;
 		};
 	}
@@ -68,6 +70,7 @@ public final class Analyser {
 		return switch(assignment.lhs()) {
 		case Identifier id	-> cRhs.withWritten(id);
 		case Index index	-> analyse(index.right(), analyse(index.left(), cRhs));
+		case AccessField a  -> analyse(a, cRhs);
 		default				-> error(assignment.lhs(), "Affectation invalide", cRhs);
 		};
 	}

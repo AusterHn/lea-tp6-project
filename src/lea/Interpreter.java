@@ -18,10 +18,12 @@ public class Interpreter {
 	}
 
 	private final Reporter reporter;
+	private final Program program;
 	private final Map<Identifier, Value> variables = new HashMap<>();
 
-	public Interpreter(Reporter reporter) {
+	public Interpreter(Reporter reporter, Program program) {
 		this.reporter=reporter;
+		this.program=program;
 	}
 
 	public void execute(Program program) {
@@ -57,6 +59,14 @@ public class Interpreter {
 				throw error(assignment.lhs(), "Indice hors limites");
 			}
 			array.values()[i-1] = eval(assignment.rhs());
+		}
+		case AccessField a -> {
+			Value target = eval(a.target());
+			if(target instanceof RecordValue r) {
+				r.fields().put(a.field(), eval(assignment.rhs()));
+			} else {
+				throw error(a.target(), "Type (enregistrement)");
+			}
 		}
 		default	-> throw error(assignment.lhs(), "Affectation invalide");
 		}
@@ -130,10 +140,37 @@ public class Interpreter {
 		case Index i		-> eval(i);
 		case InitArray i	-> eval(i);
 		case InitList i		-> eval(i);
+		case InitRecord r   -> eval(r);
+		case AccessField a	-> eval(a);
 		case ErrorNode e	-> throw error(e, "Le programme contient une erreur de syntaxe");
 		};
 	}
 	
+	private RecordValue eval(InitRecord r) throws PanicException {
+		Type t = program.declared().get(r.name());
+		if(!(t instanceof TRecord record)) {
+			throw error(r.name(), "Type enregistrement inconnu");
+		}
+		List<Identifier> fieldNames = new ArrayList<>(record.fields().keySet());
+		if(fieldNames.size() != r.values().size()) {
+			throw error(r.name(), "Nombre d'arguments incorrect");
+		}
+		Map<Identifier, Value> fields = new HashMap<>();
+		for(int i = 0; i < fieldNames.size(); i++) {
+			fields.put(fieldNames.get(i), eval(r.values().get(i)));
+		}
+		return new RecordValue(r.name(), fields);
+	}
+
+	private Value eval(AccessField a) throws PanicException {
+		Value target = eval(a.target());
+		if(target instanceof RecordValue r) {
+			Value v = r.fields().get(a.field());
+			if(v != null) return v;
+			throw error(a.field(), "Champ inexistant");
+		}
+		throw error(a.target(), "Type (enregistrement)");
+	}
 	private Value eval(Identifier id) throws PanicException {
 		Value v = variables.get(id);
 		if (v != null) return v;
@@ -221,6 +258,16 @@ public class Interpreter {
 				s+= evalAsStr(a.values()[i]);
 			}
 			yield s + "]";
+		}
+		case RecordValue r -> {
+			String s = r.type().text() + "(";
+			boolean first = true;
+			for(var entry : r.fields().entrySet()) {
+				if(!first) s += ", ";
+				s += entry.getKey().text() + "=" + evalAsStr(entry.getValue());
+				first = false;
+			}
+			yield s + ")";
 		}
 		};
 	}
